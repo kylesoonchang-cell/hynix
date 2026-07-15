@@ -128,6 +128,11 @@ tr.hot td{background:#FFF7E0;font-weight:700}
   <!-- 오늘 전략 -->
   <div class="secti"><span class="em">🎯</span> 오늘 전략 — 어떻게 대응할까</div>
   <div class="card">
+    <h3>오늘/익일 대응 레벨 — 지지 · 매수 · 예상 고점 · 매도</h3>
+    <p class="mini" id="lv_note">—</p>
+    <table id="lvtbl"><thead><tr><th class="l">대상</th><th>지지선</th><th>매수선</th><th>예상 고점</th><th>매도선</th></tr></thead><tbody></tbody></table>
+  </div>
+  <div class="card">
     <h3>추세 판정 — 3대 동반 조건 (교과서 제12장)</h3>
     <p class="mini">환율 강세 · ADR 200→300 방향 · 외국인 선물매수+현물 동반, <b>셋이 모두 켜질 때만</b> '추세'로 인정합니다. 하나라도 꺼지면 '흔들기'로 보고 가두리 대응.</p>
     <div class="lights" id="trend_lights"></div>
@@ -277,6 +282,16 @@ tr.hot td{background:#FFF7E0;font-weight:700}
   document.getElementById("quote").textContent=B.quote||"";
   document.getElementById("foot").textContent="본 브리핑은 교과서(이승조 대표 방법론)를 자동 적용한 교육용 자료입니다. 투자 자문·매매 권유가 아니며, 수치는 수집 시점 추정으로 정확성을 보장하지 않습니다. 파생·레버리지·ADR 매매는 원금 전액 이상 손실 위험이 있습니다. 모든 판단과 책임은 본인에게 있습니다."+(B.sample?"  ※ 지금은 내장 샘플 데이터를 표시 중입니다(브리핑데이터.js 미탑재).":"");
   /* ===== v2 고도화 렌더 (교과서 제12·13장 · 규칙3 · 제4장) ===== */
+  // 대응 레벨 (지지/매수/예상고점/매도)
+  (function(){
+    var box=document.querySelector("#lvtbl tbody"); if(!box) return;
+    var L=T.levels;
+    if(!L||!L.rows){ box.innerHTML='<tr><td class="l" colspan="5">데이터 대기 — 레벨 산출값 없음(실시간 고저·현재가 필요).</td></tr>'; document.getElementById("lv_note").textContent=""; return; }
+    document.getElementById("lv_note").textContent=L.note||"";
+    box.innerHTML=L.rows.map(function(r){
+      return '<tr><td class="l"><b>'+r.t+'</b></td><td>'+(r.s||"-")+'</td><td>'+(r.b||"-")+'</td><td>'+(r.p||"-")+'</td><td>'+(r.x||"-")+'</td></tr>';
+    }).join("");
+  })();
   // 추세 판정 신호등 (제12장)
   (function(){
     var el=document.getElementById("trend_lights"); if(!el) return;
