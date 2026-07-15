@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>야간·주간선물 데일리 브리핑</title>
+<!-- 데이터는 런타임에 /brief.json 을 fetch (예약작업이 이 파일을 갱신·push) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<style>
+:root{--navy:#1F3864;--blue:#2E5496;--blue2:#3E6BB5;--grey:#5A6472;--line:#DCE3EE;--bg:#EEF2F8;--card:#fff;--soft:#F2F6FC;--green:#127a45;--greenbg:#E4F5EC;--red:#C0271f;--redbg:#FBE7E5;--amber:#9A6B00;--amberbg:#FBF1DA;--ink:#1A2233}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#E8EEF7,#EEF2F8);color:var(--ink);font-family:"Malgun Gothic","맑은 고딕",-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+.hero{background:linear-gradient(135deg,#1F3864,#2E5496);color:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 8px 24px rgba(31,56,100,.25)}
+.hero .date{font-size:13px;opacity:.85;letter-spacing:.5px}
+.hero h1{margin:4px 0 6px;font-size:23px;letter-spacing:-.4px}
+.hero .greet{font-size:14px;opacity:.95}
+.hero .sigwrap{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sigbig{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);padding:8px 14px;border-radius:30px;font-weight:800;font-size:15px}
+.dot{width:11px;height:11px;border-radius:50%}
+.dot.g{background:#57e39a}.dot.r{background:#ff7d72}.dot.a{background:#ffd166}.dot.b{background:#8fc0ff}
+.secti{display:flex;align-items:center;gap:9px;margin:26px 2px 12px;font-size:19px;font-weight:800;color:var(--navy)}
+.secti .em{font-size:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px rgba(31,56,100,.05)}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--blue)}
+.explain{font-size:14px;color:#2c3547;background:var(--soft);border-left:4px solid var(--blue2);border-radius:0 10px 10px 0;padding:11px 14px;margin:10px 0}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.kpi .k{font-size:11.5px;color:var(--grey);font-weight:700}
+.kpi .v{font-size:19px;font-weight:800;color:var(--navy);margin-top:3px}
+.kpi .d{font-size:11px;margin-top:2px;font-weight:700}
+.up{color:var(--red)} .down{color:var(--blue)}
+.chartbox{position:relative;height:250px;margin-top:6px}
+.gauge{margin:14px 0 6px}
+.gtrack{position:relative;height:38px;background:linear-gradient(90deg,#FBE7E5, #FBF1DA 45%, #E4F5EC);border-radius:20px;border:1px solid var(--line)}
+.gmark{position:absolute;top:-6px;width:3px;height:50px;background:var(--navy)}
+.gball{position:absolute;top:-13px;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:12px;font-weight:800;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.glabels{display:flex;justify-content:space-between;font-size:11.5px;color:var(--grey);margin-top:8px;font-weight:700}
+.scz{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media(max-width:640px){.scz{grid-template-columns:1fr}}
+.sc{border-radius:14px;padding:15px;border:1px solid}
+.sc.u{background:var(--greenbg);border-color:#B9E4CB}
+.sc.d{background:var(--redbg);border-color:#F3C9C4}
+.sc h4{margin:0 0 6px;font-size:15px}
+.sc.u h4{color:var(--green)} .sc.d h4{color:var(--red)}
+.sc p{margin:0;font-size:13.5px;color:#33404f}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:right}
+th{background:var(--navy);color:#fff;text-align:center}
+td.l{text-align:left}
+tr:nth-child(even) td{background:var(--soft)}
+tr.hot td{background:#FFF7E0;font-weight:700}
+.chk{display:flex;gap:9px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:14px}
+.chk:last-child{border:none}
+.chk .b{color:var(--blue2);font-weight:800}
+.quote{background:linear-gradient(135deg,#FFF9EC,#FBF1DA);border:1px solid #EDD9A6;border-radius:14px;padding:16px 18px;font-size:15px;color:#6b4e00;font-style:italic}
+.foot{font-size:11.5px;color:var(--grey);margin-top:20px;border-top:1px solid var(--line);padding-top:12px;line-height:1.7}
+.mini{font-size:11.5px;color:var(--grey);margin-top:6px}
+.lights{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+.light{flex:1;min-width:150px;display:flex;align-items:center;gap:9px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.light .ld{width:14px;height:14px;border-radius:50%;background:#c7cfdb;flex:none;box-shadow:0 0 0 3px rgba(0,0,0,.03)}
+.light.on .ld{background:#2fbf71;box-shadow:0 0 0 3px rgba(47,191,113,.20)}
+.light .lt{font-size:12.5px;font-weight:700;color:#3a4658;line-height:1.35}
+.verdict{margin-top:8px;font-weight:800;font-size:14.5px;padding:11px 14px;border-radius:12px}
+.verdict.tr{background:var(--greenbg);color:var(--green);border:1px solid #B9E4CB}
+.verdict.sh{background:var(--amberbg);color:var(--amber);border:1px solid #EDD9A6}
+.coi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.coi .c{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.coi .c .cl{font-size:12px;color:var(--grey);font-weight:700}
+.coi .c .cv{font-size:20px;font-weight:800;color:var(--navy);margin-top:2px}
+.coi .c .cd{font-size:11.5px;font-weight:700;margin-top:3px;min-height:14px}
+.proj{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:15px;font-weight:700;margin-top:6px}
+.proj .op{color:var(--grey);font-size:13px} .proj .rs{font-size:19px;color:var(--navy);font-weight:800}
+.sccount{display:flex;gap:10px;margin-top:6px}
+.sccount .s{flex:1;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.sccount .s .sv{font-size:21px;font-weight:800;color:var(--navy)}
+.sccount .s .sl{font-size:11px;color:var(--grey);font-weight:700;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="date" id="h_date">—</div>
+    <h1 id="h_title">야간·주간선물 데일리 브리핑</h1>
+    <div class="greet" id="h_greet">—</div>
+    <div class="sigwrap">
+      <span class="sigbig" id="h_sig"><span class="dot a"></span><span id="h_sigtext">—</span></span>
+      <span style="font-size:12.5px;opacity:.85" id="h_key">—</span>
+    </div>
+  </div>
+
+  <!-- 전일 분석 -->
+  <div class="secti"><span class="em">📊</span> 전일 분석 — 어제 무슨 일이 있었나</div>
+  <div class="card">
+    <div class="explain" id="y_narr">—</div>
+    <div class="kpis" id="y_kpis"></div>
+  </div>
+  <div class="card">
+    <h3>① 외국인 선물 미결제 — 일별 순증감 & 누적</h3>
+    <p class="mini">교과서 제1규율: “해석하지 말고 미결제 포지션과 확산 방향만 본다.” 막대=일별, 선=누적. 누적이 계단식으로 오르면 ‘추세 매수’ 신호입니다.</p>
+    <div class="chartbox"><canvas id="ch_oi"></canvas></div>
+    <div class="explain" id="oi_diag">—</div>
+  </div>
+  <div class="card">
+    <h3>② ADR 종가 추세 & 트리거 밴드</h3>
+    <p class="mini">점선은 상단·하단 트리거입니다. ADR이 상단선 위로 계단식이면 상방 추세, 하단선 아래로 이탈하면 하방 전환입니다.</p>
+    <div class="chartbox"><canvas id="ch_adr"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>③ ADR ↔ 본주 괴리(프리미엄%) 추세</h3>
+    <p class="mini">ADR이 함의하는 본주가와 실제 본주가의 차이입니다. 괴리가 크면 ‘두 통장’ 롱숏의 핵심 관전 포인트(수렴할지 더 벌어질지)가 됩니다.</p>
+    <div class="chartbox"><canvas id="ch_gap"></canvas></div>
+    <div class="explain" id="gap_diag">—</div>
+  </div>
+  <div class="card">
+    <h3>④ 콜옵션 장기 포지션(200/250/300) — 추세 전환 신호</h3>
+    <p class="mini">교과서 제13장: 상단 콜의 장기 미결제가 200→250→300으로 <b>계단식</b>으로 늘면 '흔들기'에서 '추세'로 전환되는 신호입니다.</p>
+    <div class="coi" id="coi_box"></div>
+    <div class="explain" id="coi_diag">—</div>
+  </div>
+  <div class="card">
+    <h3>⑤ 변동성 일상화 — 사이드카/서킷 & 수급 일치</h3>
+    <p class="mini">발생 '빈도' 자체가 신호입니다(교과서: 5/27 이후 다발). 외국인 현물 순매수 상위가 EWY 상위와 일치하는지도 함께 봅니다(제4장).</p>
+    <div class="sccount" id="sc_box"></div>
+  </div>
+
+  <!-- 오늘 전략 -->
+  <div class="secti"><span class="em">🎯</span> 오늘 전략 — 어떻게 대응할까</div>
+  <div class="card">
+    <h3>추세 판정 — 3대 동반 조건 (교과서 제12장)</h3>
+    <p class="mini">환율 강세 · ADR 200→300 방향 · 외국인 선물매수+현물 동반, <b>셋이 모두 켜질 때만</b> '추세'로 인정합니다. 하나라도 꺼지면 '흔들기'로 보고 가두리 대응.</p>
+    <div class="lights" id="trend_lights"></div>
+    <div class="verdict sh" id="trend_verdict">—</div>
+  </div>
+  <div class="card">
+    <h3>현재 위치 — 트리거 게이지</h3>
+    <p class="mini">하단 트리거와 상단 트리거 사이에서 오늘 ADR이 어디에 있는지 한눈에 봅니다. 상단($200) 쪽이면 상방 우위, 하단($170) 쪽이면 하방 경계입니다.</p>
+    <div class="gauge">
+      <div class="gtrack"><div class="gmark" id="g_mark"></div><div class="gball" id="g_ball">—</div></div>
+      <div class="glabels"><span id="g_dn">하단</span><span>가두리(중립)</span><span id="g_up">상단</span></div>
+    </div>
+    <div class="explain" id="t_narr">—</div>
+  </div>
+  <div class="card">
+    <h3>익일 종가 가늠 — 규칙3(어림 룰)</h3>
+    <p class="mini">전일 선물 저점에 야간 상승 환산분을 더하는 강연자의 구두 어림 계산입니다. 정밀 수식이 아니라 감각용이며, 실제값으로 재확인이 전제입니다.</p>
+    <div class="proj" id="proj_box"></div>
+  </div>
+  <div class="card">
+    <h3>오늘 밤 → 내일(또는 오늘 장) 2갈래 시나리오</h3>
+    <div class="scz">
+      <div class="sc u"><h4>▲ 상승 시나리오</h4><p id="sc_up">—</p></div>
+      <div class="sc d"><h4>▼ 하락 시나리오</h4><p id="sc_dn">—</p></div>
+    </div>
+    <p class="mini">변곡 시각(예: 밤 9:30 PPI/CPI·금리 결정)을 미리 표시하고, ‘구좌 두 개’로 롱숏 양방향에 대비하세요.</p>
+  </div>
+  <div class="card">
+    <h3>ADR 레벨별 본주 환산 밴드</h3>
+    <table id="bandtbl"><thead><tr><th>ADR($)</th><th>본주 총가치</th><th>본주 이론가</th><th class="l">해석</th></tr></thead><tbody></tbody></table>
+    <p class="mini" id="unit">—</p>
+  </div>
+  <div class="card">
+    <h3>오늘의 체크리스트</h3>
+    <div id="checks"></div>
+  </div>
+
+  <div class="secti"><span class="em">📖</span> 오늘의 교과서 한 마디</div>
+  <div class="quote" id="quote">—</div>
+
+  <div class="foot" id="foot">—</div>
+</div>
+
+<script>
+(function(){
+  var SAMPLE={
+    date:"2026-07-17(금)",
+    greeting:"안녕하세요 👋 어제 시장을 정리하고 오늘 대응 전략을 그림으로 풀어드릴게요.",
+    today:{adr:193.9,fx:1490,prem:15,ratio:10,up:200,dn:170,bonju:185,fut:1180,oiToday:1.1,
+      trend:{fxStrong:true,adrDir:"up",foreignBoth:false},
+      callOI:{p200:120,p250:64,p300:22,d200:4,d250:8,d300:6},
+      nextClose:{futLow:1160,nightAdd:20,est:1180},
+      sidecar:{today:2,cum:54}, ewyMatch:true,
+      narrative:"ADR이 $193.9로 상단 트리거($200)에 바짝 붙었습니다. 아직 200달러를 넘지 못한 ‘가두리 상단’ 국면이라, 200달러 돌파 여부가 오늘 방향의 열쇠입니다.",
+      upScenario:"ADR이 $200을 지지·돌파하면 → 오늘 본주 250만원 구간 안착 시도, KOSPI200 선물 연속 상승. 야간엔 국내 매수가 안 되니 SKHY 등 미국 상품으로 편승하세요.",
+      dnScenario:"ADR이 $170·$160으로 밀리면 → 선물 -400pt 이상도 열립니다. 전일 매수분은 청산하고, 반등은 되돌림으로만 대응하세요."},
+    history:[
+      {date:"2026-07-08",oi:0.6,adr:158,bonju:205,fx:1488},
+      {date:"2026-07-09",oi:0.9,adr:164,bonju:214,fx:1487},
+      {date:"2026-07-10",oi:1.2,adr:176,bonju:225,fx:1490},
+      {date:"2026-07-13",oi:-1.0,adr:152,bonju:198,fx:1492},
+      {date:"2026-07-14",oi:1.5,adr:181,bonju:190,fx:1491},
+      {date:"2026-07-15",oi:1.1,adr:193.9,bonju:185,fx:1490}
+    ],
+    checklist:["주간·야간선물 고/저/진폭","외국인 선물 미결제 증감(조)·방향","외국인 현물 순매수 상위 = EWY 상위 일치?","SKHY ADR 종가·프리미엄","환율·금리 이벤트 시각","사이드카/서킷 발생 여부","콜옵션 장기 포지션(200/250/300) 증감"],
+    quote:"“흔들어 일반들 털어놓고 공포 만든 다음, 싹 뻗어 자기들은 반대 포지션으로 이익. 그러니 해석하지 말고 미결제와 확산 방향만 보라.”",
+    sample:true
+  };
+  function render(B){
+  var T=B.today, H=B.history||[];
+  function won(v){return Math.round(v).toLocaleString("ko-KR");}
+  function man(v){return (v/10000).toLocaleString("ko-KR",{maximumFractionDigits:1})+"만원";}
+  function fair(adr){return {gross:adr*T.fx*T.ratio, fair:adr*T.fx*T.ratio*(1-T.prem/100)};}
+
+  document.getElementById("h_date").textContent=B.date+(B.sample?"  ·  (샘플 데이터)":"");
+  document.getElementById("h_greet").textContent=B.greeting||"";
+  // signal
+  var adr=T.adr,cls,txt;
+  if(adr>=T.up){cls="g";txt="상방 연속성 — 매수 유지";}
+  else if(adr<=T.dn){cls="r";txt="하방 전환 — 청산·매도 대응";}
+  else{cls="a";txt="가두리 상단 접근 — $"+T.up+" 돌파가 관건";}
+  document.querySelector("#h_sig .dot").className="dot "+cls;
+  document.getElementById("h_sigtext").textContent=txt;
+  document.getElementById("h_key").textContent="ADR $"+adr+" · 상단 $"+T.up+" / 하단 $"+T.dn+" · 환율 "+T.fx+"원";
+
+  // 전일 분석
+  document.getElementById("y_narr").textContent=T.narrative||"";
+  var last=H[H.length-1]||{}, prev=H[H.length-2]||{};
+  function delta(a,b){if(a==null||b==null)return "";var d=a-b;return (d>=0?"▲ +":"▼ ")+Math.abs(d).toLocaleString(undefined,{maximumFractionDigits:1});}
+  var kp=[
+    {k:"ADR($)",v:last.adr!=null?last.adr:adr,d:delta(last.adr,prev.adr),up:last.adr>=prev.adr},
+    {k:"본주(만원)",v:(last.bonju!=null?last.bonju:T.bonju),d:delta(last.bonju,prev.bonju),up:last.bonju>=prev.bonju},
+    {k:"환율(원)",v:(last.fx!=null?last.fx:T.fx),d:delta(last.fx,prev.fx),up:last.fx>=prev.fx},
+    {k:"미결제(조)",v:(last.oi!=null?(last.oi>0?"+":"")+last.oi:"-"),d:"",up:(last.oi||0)>=0},
+    {k:"괴리(%)",v:(last.adr&&last.bonju)?(((last.adr*10*(last.fx||T.fx)/10000-last.bonju)/last.bonju*100).toFixed(0)):"-",d:"",up:true}
+  ];
+  document.getElementById("y_kpis").innerHTML=kp.map(function(x){
+    return '<div class="kpi"><div class="k">'+x.k+'</div><div class="v">'+x.v+'</div><div class="d '+(x.up?"up":"down")+'">'+(x.d||"")+'</div></div>';
+  }).join("");
+
+  var labels=H.map(function(e){return e.date.slice(5);});
+  var okChart=(typeof Chart!=="undefined");
+  if(okChart){
+    var cum=0,cumS=[],dayV=[];
+    H.forEach(function(e){var v=e.oi==null?0:e.oi;cum+=v;dayV.push(e.oi==null?null:v);cumS.push(+cum.toFixed(1));});
+    new Chart(document.getElementById("ch_oi"),{data:{labels:labels,datasets:[
+      {type:"bar",label:"일별 순증감(조)",data:dayV,backgroundColor:dayV.map(function(v){return v==null?"#ccc":(v>=0?"rgba(18,122,69,.65)":"rgba(192,39,31,.65)");}),yAxisID:"y"},
+      {type:"line",label:"누적(조)",data:cumS,borderColor:"#2E5496",backgroundColor:"rgba(46,84,150,.12)",tension:.25,pointRadius:3,yAxisID:"y1"}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12}}},scales:{y:{position:"left",title:{display:true,text:"일별"}},y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"누적"}}}}});
+    var oiArr=H.filter(function(e){return e.oi!=null;});
+    var l5=oiArr.slice(-5).reduce(function(a,e){return a+e.oi;},0);
+    var streak=0,sg=0;for(var i=oiArr.length-1;i>=0;i--){var s=oiArr[i].oi>0?1:(oiArr[i].oi<0?-1:0);if(s===0)break;if(sg===0){sg=s;streak=1;}else if(s===sg)streak++;else break;}
+    var od=document.getElementById("oi_diag");
+    if(l5>0&&sg>0)od.textContent="✅ 최근 매수 미결제가 누증(5일 +"+l5.toFixed(1)+"조, 연속 매수 "+streak+"일)했습니다. 교과서가 말하는 ‘추세 매수’ 신호에 가깝습니다. 현물 동반·EWY 상위 확산을 함께 확인하세요.";
+    else if(l5<0&&sg<0)od.textContent="⚠️ 최근 매도·청산 우위(5일 "+l5.toFixed(1)+"조)입니다. 추세보다 ‘흔들기’ 국면 — 조단위 청산에 유의하세요.";
+    else od.textContent="↔️ 방향이 혼재(5일 "+(l5>=0?"+":"")+l5.toFixed(1)+"조)합니다. 계단식 증가가 확인되기 전까지는 가두리로 대응하세요.";
+
+    new Chart(document.getElementById("ch_adr"),{type:"line",data:{labels:labels,datasets:[
+      {label:"ADR($)",data:H.map(function(e){return e.adr;}),borderColor:"#1F3864",backgroundColor:"rgba(31,56,100,.10)",tension:.25,pointRadius:3,fill:true},
+      {label:"상단 $"+T.up,data:labels.map(function(){return T.up;}),borderColor:"#127a45",borderDash:[6,4],pointRadius:0,borderWidth:1.3},
+      {label:"하단 $"+T.dn,data:labels.map(function(){return T.dn;}),borderColor:"#C0271f",borderDash:[6,4],pointRadius:0,borderWidth:1.3}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12}}}}});
+
+    var gap=H.map(function(e){if(e.adr==null||e.bonju==null)return null;return (e.adr*10*(e.fx||T.fx)/10000-e.bonju)/e.bonju*100;});
+    new Chart(document.getElementById("ch_gap"),{type:"line",data:{labels:labels,datasets:[{label:"ADR 프리미엄(%)",data:gap,borderColor:"#9A6B00",backgroundColor:"rgba(154,107,0,.12)",tension:.25,pointRadius:3,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12}}}}});
+    var lg=null;for(var j=gap.length-1;j>=0;j--){if(gap[j]!=null){lg=gap[j];break;}}
+    document.getElementById("gap_diag").textContent=lg==null?"괴리 계산에는 ADR·본주 종가가 함께 필요합니다.":("현재 ADR 프리미엄 ≈ "+lg.toFixed(0)+"%. "+(lg>20?"괴리가 큽니다 — ADR이 본주보다 훨씬 높게 평가된 상태로, 수렴(본주 상승)할지 프리미엄이 꺼질지가 관전 포인트입니다.":lg<0?"ADR이 본주보다 싸게 평가된 디스카운트 구간입니다.":"정상 범위입니다."));
+  }
+
+  // 오늘 전략 — gauge
+  var lo=T.dn,hi=T.up,pos=Math.max(0,Math.min(1,(adr-lo)/(hi-lo)))*100;
+  document.getElementById("g_mark").style.left=pos+"%";
+  var ball=document.getElementById("g_ball");ball.style.left=pos+"%";ball.textContent="ADR $"+adr;
+  document.getElementById("g_dn").textContent="하단 $"+T.dn;
+  document.getElementById("g_up").textContent="상단 $"+T.up;
+  document.getElementById("t_narr").textContent=T.narrative||"";
+  document.getElementById("sc_up").textContent=T.upScenario||"";
+  document.getElementById("sc_dn").textContent=T.dnScenario||"";
+
+  var tb=document.querySelector("#bandtbl tbody");
+  var lv=[],base=Math.round(T.dn/10)*10-20;for(var k=0;k<9;k++)lv.push(base+k*10);if(lv.indexOf(T.up)<0)lv.push(T.up);lv.sort(function(a,b){return a-b;});
+  lv.forEach(function(L){var f=fair(L),interp=L>=T.up?"상방 연속성":(L<=T.dn?"하방 전환":"가두리 내부"),near=Math.abs(L-adr)<5;
+    tb.insertAdjacentHTML("beforeend","<tr"+(near?' class="hot"':'')+"><td>"+L+"</td><td>"+man(f.gross)+"</td><td>"+man(f.fair)+"</td><td class='l'>"+interp+(near?" ◀ 현재":"")+"</td></tr>");});
+  document.getElementById("unit").textContent="단위 감: ADR ±$10 ≈ 본주 ±"+man(10*T.fx*T.ratio*(1-T.prem/100))+" (프리미엄 "+T.prem+"% 반영)";
+
+  document.getElementById("checks").innerHTML=(B.checklist||[]).map(function(c){return '<div class="chk"><span class="b">☑</span> '+c+'</div>';}).join("");
+  document.getElementById("quote").textContent=B.quote||"";
+  document.getElementById("foot").textContent="본 브리핑은 교과서(이승조 대표 방법론)를 자동 적용한 교육용 자료입니다. 투자 자문·매매 권유가 아니며, 수치는 수집 시점 추정으로 정확성을 보장하지 않습니다. 파생·레버리지·ADR 매매는 원금 전액 이상 손실 위험이 있습니다. 모든 판단과 책임은 본인에게 있습니다."+(B.sample?"  ※ 지금은 내장 샘플 데이터를 표시 중입니다(브리핑데이터.js 미탑재).":"");
+  /* ===== v2 고도화 렌더 (교과서 제12·13장 · 규칙3 · 제4장) ===== */
+  // 추세 판정 신호등 (제12장)
+  (function(){
+    var el=document.getElementById("trend_lights"); if(!el) return;
+    var TR=T.trend||{};
+    var conds=[
+      {on:!!TR.fxStrong, t:"환율 강세"},
+      {on:(TR.adrDir==="up"), t:"ADR 200→300 방향"},
+      {on:!!TR.foreignBoth, t:"외국인 선물매수·현물 동반"}
+    ];
+    el.innerHTML=conds.map(function(c){return '<div class="light'+(c.on?" on":"")+'"><span class="ld"></span><span class="lt">'+c.t+'</span></div>';}).join("");
+    var n=conds.filter(function(c){return c.on;}).length, v=document.getElementById("trend_verdict");
+    if(n===3){v.className="verdict tr";v.textContent="✅ 추세 확정 — 3대 조건 동반. 방향 추종 유효(제12장).";}
+    else{v.className="verdict sh";v.textContent="⚠ 흔들기(가두리) — "+n+"/3 충족. 조건 완성 전엔 가두리 대응, 무리한 방향 추종 자제.";}
+  })();
+  // 콜옵션 장기 포지션 (제13장)
+  (function(){
+    var box=document.getElementById("coi_box"); if(!box) return;
+    var CO=T.callOI;
+    if(!CO){box.innerHTML='<div class="mini">데이터 대기 — 콜옵션 장기 미결제(200/250/300) 수집 시 표시됩니다.</div>';document.getElementById("coi_diag").textContent="";return;}
+    function cell(lbl,val,d){
+      var ds=(d==null)?"":(d>=0?'<span class="up">▲ +'+d+'</span>':'<span class="down">▼ '+Math.abs(d)+'</span>');
+      return '<div class="c"><div class="cl">콜 '+lbl+'</div><div class="cv">'+(val==null?"-":val)+'</div><div class="cd">'+ds+'</div></div>';
+    }
+    box.innerHTML=cell(200,CO.p200,CO.d200)+cell(250,CO.p250,CO.d250)+cell(300,CO.p300,CO.d300);
+    var up=((CO.d250||0)>0 && (CO.d300||0)>0);
+    document.getElementById("coi_diag").textContent=up?"🔺 200→250→300 상단 콜이 계단식으로 늘고 있습니다 — 흔들기에서 '추세 전환' 신호에 근접(제13장).":"↔️ 상단 장기 콜의 증가가 뚜렷하지 않습니다 — 아직 가두리(흔들기) 국면으로 봅니다.";
+  })();
+  // 익일 종가 가늠 (규칙3)
+  (function(){
+    var box=document.getElementById("proj_box"); if(!box) return;
+    var NC=T.nextClose;
+    var est=NC?(NC.est!=null?NC.est:((NC.futLow!=null&&NC.nightAdd!=null)?NC.futLow+NC.nightAdd:null)):null;
+    if(!NC||est==null){box.innerHTML='<span class="mini">데이터 대기 — 전일 선물 저점·야간 환산분 수집 시 표시됩니다.</span>';return;}
+    box.innerHTML='<span class="op">전일 저점 '+NC.futLow.toLocaleString()+'</span><span class="op">＋ 야간 환산 '+(NC.nightAdd>=0?"+":"")+NC.nightAdd.toLocaleString()+'</span><span class="op">≈</span><span class="rs">익일 종가 '+est.toLocaleString()+'</span>';
+  })();
+  // 사이드카/서킷 & EWY 수급 일치
+  (function(){
+    var box=document.getElementById("sc_box"); if(!box) return;
+    var SC=T.sidecar||{}, ewy=T.ewyMatch;
+    var ewyTxt=(ewy===true)?"일치":(ewy===false)?"불일치":"-";
+    function s(val,lbl){return '<div class="s"><div class="sv">'+val+'</div><div class="sl">'+lbl+'</div></div>';}
+    box.innerHTML=s((SC.today!=null?SC.today:"-")+"회","오늘 사이드카")+s((SC.cum!=null?SC.cum:"-")+"회","누적(5/27~)")+s(ewyTxt,"외국인현물=EWY");
+  })();
+  } /* end render */
+
+  fetch('/brief.json',{cache:'no-store'})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){ render(d&&d.today?d:SAMPLE); })
+    .catch(function(){ render(SAMPLE); });
+})();
+</script>
+</body>
+</html>

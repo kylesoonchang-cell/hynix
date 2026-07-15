@@ -1,0 +1,7 @@
+{
+  "name": "brief-vercel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "야간·주간선물 브리핑 대시보드 + 카카오 전송 (하이브리드: 생성은 Claude 데스크톱, 호스팅+전송은 Vercel)"
+}
