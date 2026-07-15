@@ -1,0 +1,22 @@
+name: kakao-notify
+# brief.json 이 push될 때마다(=Claude 예약작업이 각 틱에 갱신) 카톡 전송
+on:
+  push:
+    paths:
+      - "public/brief.json"
+  workflow_dispatch: {}   # 수동 테스트용
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Send Kakao memo
+        env:
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+        run: node scripts/send_kakao.mjs
